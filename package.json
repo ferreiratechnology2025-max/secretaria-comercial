@@ -14,6 +14,7 @@
     "cli": "npm run build && node dist/src/index.js --cli",
     "test": "npm run build && node dist/tests/core.test.js && node dist/tests/panel.test.js && node dist/tests/sc003a.test.js && node dist/tests/sc004.test.js && node dist/tests/ai.test.js && node dist/tests/sc005.test.js && node dist/tests/sc005a.test.js && node dist/tests/sc007-prospecting.test.js && node dist/tests/updater.test.js",
     "test:distribution": "npm run build && node tools/test-distribution.mjs",
+    "test:windows-update": "powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tools/test-windows-update-rollback.ps1",
     "release:manifest": "node tools/create-release-manifest.mjs",
     "release:sign": "node tools/sign-release-manifest.mjs",
     "audit:public": "node tools/audit-public-repository.mjs"
