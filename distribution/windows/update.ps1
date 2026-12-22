@@ -32,7 +32,7 @@ try {
     if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $backup $file) }
   }
   try {
-    $process = Start-Process -FilePath $installer -ArgumentList "/S", "/UPDATE" -Wait -PassThru
+    $process = Start-Process -FilePath $installer -ArgumentList "/S", "/UPDATE", "/D=$InstallPath" -Wait -PassThru
     if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $InstallPath "secretaria-backend.exe"))) {
       throw "O instalador terminou sem uma instalação válida (código $($process.ExitCode))."
     }

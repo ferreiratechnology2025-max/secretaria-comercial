@@ -17,7 +17,7 @@ import { SpeechToTextManager } from "./voice";
 import { ProspectingQueue } from "./prospecting-queue";
 import { UpdateManager } from "./updater";
 
-const APP_VERSION = "0.1.2-alpha";
+const APP_VERSION = "0.1.3-alpha";
 
 function printResult(label: string, result: { status: string; reason?: string; reply?: string }): void {
   console.log(`\n${label} [${result.status}${result.reason ? `: ${result.reason}` : ""}]`);
