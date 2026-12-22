@@ -23,7 +23,7 @@ old_binary="$(mktemp /tmp/secretaria-backend-before-update.XXXXXX)"
 trap 'rm -f -- "${old_binary}"' EXIT
 cp -- "${APP_ROOT}/secretaria-backend" "${old_binary}"
 
-if ! "${PACKAGE_DIR}/install.sh"; then
+if ! bash "${PACKAGE_DIR}/install.sh"; then
   echo "Atualização falhou; restaurando o executável anterior." >&2
   if [[ -d /run/systemd/system ]] && command -v systemctl >/dev/null 2>&1; then systemctl stop "${SERVICE_NAME}" >/dev/null 2>&1 || true; fi
   install -m 0755 "${old_binary}" "${APP_ROOT}/secretaria-backend"

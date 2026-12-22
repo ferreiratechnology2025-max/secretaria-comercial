@@ -9,7 +9,7 @@ atendimento textual.
 Em Debian 12/Ubuntu 22.04 ou posterior, como root:
 
 ```bash
-sudo ./install.sh
+sudo bash ./install.sh
 sudo systemctl status secretaria-comercial
 ```
 
