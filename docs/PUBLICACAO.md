@@ -2,7 +2,7 @@
 
 ## Estado
 
-SC-008A em implementação para a versão `v0.1.3-alpha`. O código próprio está
+SC-008A em implementação para a versão `v0.1.4-alpha`. O código próprio está
 licenciado sob MIT, com autoria Ferreira Technology. O repositório local foi
 inicializado e a triagem pública deve ser executada por `npm run audit:public`
 antes de cada commit/release.
@@ -63,7 +63,8 @@ serviço privilegiado, chama o backup existente e só mantém a troca quando o
 health check do serviço passa. No Windows, o instalador NSIS instala um
 agendamento do Task Scheduler para chamar `distribution/windows/update.ps1` a
 cada seis horas; o script respeita a preferência do painel, prepara o
-instalador verificado e usa `/UPDATE`, preservando o diretório de dados.
+instalador verificado no mesmo `$InstallPath` e preserva o diretório de dados
+separado do aplicativo.
 O painel exibe a versão instalada, o canal escolhido, a última verificação e
 permite habilitar ou desabilitar a atualização automática.
 
