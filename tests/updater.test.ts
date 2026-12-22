@@ -4,22 +4,28 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { UpdateManager } from "../src/updater";
+import { releaseManifestPayload, UpdateManager, UPDATE_SIGNING_KEY_ID } from "../src/updater";
 
 async function main(): Promise<void> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "secretaria-updater-"));
   const packageBytes = Buffer.from("fictitious verified release package");
   const sha256 = crypto.createHash("sha256").update(packageBytes).digest("hex");
-  const manifest = {
-    schema: 1,
+  const unsignedManifest = {
+    schema: 1 as const,
     repository: "ferreiratechnology2025-max/secretaria-comercial",
     version: "0.1.1-alpha",
     tag: "v0.1.1-alpha",
-    channel: "alpha",
+    channel: "alpha" as const,
     publishedAt: new Date().toISOString(),
     assets: {
       "windows-x64": { name: "secretaria-backend-win-x64.exe", sha256, size: packageBytes.length },
     },
+  };
+  const testKeys = crypto.generateKeyPairSync("ed25519");
+  const manifest = {
+    ...unsignedManifest,
+    signingKeyId: UPDATE_SIGNING_KEY_ID,
+    signature: crypto.sign(null, Buffer.from(releaseManifestPayload(unsignedManifest)), testKeys.privateKey).toString("base64url"),
   };
   const server = http.createServer((request, response) => {
     response.setHeader("Content-Type", "application/json");
@@ -55,6 +61,7 @@ async function main(): Promise<void> {
       dataDir: root,
       currentVersion: "0.1.0-alpha",
       apiBaseUrl: `http://127.0.0.1:${port}`,
+      signingPublicKey: testKeys.publicKey.export({ format: "pem", type: "spki" }).toString(),
     });
     const available = await updater.check();
     assert.equal(available.state, "available");

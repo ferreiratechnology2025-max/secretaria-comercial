@@ -2,7 +2,7 @@
 
 Fundação documental da secretária comercial de uma única empresa da Ferreira Technology.
 
-> **Status:** SC-007 homologada em ambiente isolado. A publicação pública e a atualização por GitHub Releases estão aprovadas como SC-008, mas aguardam licença do produto, revisão de conteúdo/histórico e validação isolada do atualizador. Baileys é a única integração WhatsApp, o atendimento receptivo individual é aberto por padrão e o envio continua dependente da autorização administrativa.
+> **Status:** SC-008A em homologação: atualização automática Windows/Linux, canais estável/alpha, assinatura de manifesto e releases imutáveis. Baileys é a única integração WhatsApp, o atendimento receptivo individual é aberto por padrão e o envio continua dependente da autorização administrativa.
 
 ## Objetivo
 
@@ -86,9 +86,10 @@ plano público, consulte `docs/PUBLICACAO.md`. A voz continua opcional, o texto
 é o fallback seguro e Edge TTS não é ativado comercialmente.
 
 O atualizador consulta somente o repositório oficial da Ferreira Technology,
-valida o manifesto e o SHA-256 do pacote e mantém o estado no diretório de
-dados. No Linux/VPS, a aplicação automática é executada pelo timer systemd;
-no Windows, use o script `distribution/windows/update.ps1` com o backend e o
-diretório da instalação. O painel mostra a versão instalada e a última
-verificação.
+valida a assinatura Ed25519 do manifesto e o SHA-256 do pacote e mantém o estado
+no diretório de dados. Releases futuras são imutáveis no GitHub e recebem
+atestado de release. No Linux/VPS, a aplicação automática é executada pelo timer
+systemd; no Windows, o instalador cria o agendamento do Task Scheduler sem
+configuração manual. O painel mostra a versão instalada, o canal, a última
+verificação e a versão disponível.
 

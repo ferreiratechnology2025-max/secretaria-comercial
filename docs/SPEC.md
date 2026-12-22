@@ -1,7 +1,7 @@
 # Especificação — Secretaria Comercial
 
 **Missões:** SC-001 — Fundação; SC-002 — Consolidação; SC-003 — Painel e operação local; SC-003A — Formação e operação comercial; SC-004 — Conhecimento empresarial e excelência comercial; SC-005A — Catálogo, agenda e reservas; SC-007 — Homologação final; SC-008 — Publicação e atualização  
-**Estado:** SC-007 homologada em ambiente isolado; SC-008 aprovada como próxima evolução, ainda não publicada; voz Edge continua experimental, desativada por padrão e fora de produção por pendência comercial/licenciamento; a geração de voz permanece opcional  
+**Estado:** SC-008A em homologação; voz Edge continua experimental, desativada por padrão e fora de produção por pendência comercial/licenciamento; a geração de voz permanece opcional
 **Stack aprovada:** Node.js, TypeScript, Baileys e SQLite com `better-sqlite3`  
 **Escopo:** uma empresa, uma instalação, um núcleo comercial, Baileys exclusivo
 

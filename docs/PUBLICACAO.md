@@ -2,7 +2,7 @@
 
 ## Estado
 
-SC-008 em implementação para a versão `v0.1.0-alpha`. O código próprio está
+SC-008A em implementação para a versão `v0.1.1-alpha`. O código próprio está
 licenciado sob MIT, com autoria Ferreira Technology. O repositório local foi
 inicializado e a triagem pública deve ser executada por `npm run audit:public`
 antes de cada commit/release.
@@ -53,14 +53,29 @@ administrador controla a habilitação da atualização automática. O fluxo dev
 O atendimento humano assumido mantém a Secretária pausada até liberação
 explícita do responsável; não há encerramento automático por tempo.
 
-O núcleo implementa a consulta e o download verificado em `src/updater.ts`.
+O núcleo implementa a consulta, a assinatura Ed25519 do manifesto e o download
+verificado em `src/updater.ts`. O GitHub permanece a autoridade de origem: a
+conta oficial publica releases imutáveis, que recebem atestação de release do
+GitHub; a assinatura local do manifesto permite que o cliente valide
+autenticidade sem instalar o GitHub CLI. O hash SHA-256 valida o pacote baixado.
 No Linux/VPS, `secretaria-comercial-update.timer` executa o mesmo núcleo como
 serviço privilegiado, chama o backup existente e só mantém a troca quando o
-health check do serviço passa. No Windows, `distribution/windows/update.ps1`
-prepara o instalador verificado e inicia a instalação silenciosa fora do
-processo do backend; o instalador preserva o diretório de dados da aplicação.
-O painel exibe a versão, o canal, a última verificação e permite habilitar ou
-desabilitar a preferência automática.
+health check do serviço passa. No Windows, o instalador NSIS instala um
+agendamento do Task Scheduler para chamar `distribution/windows/update.ps1` a
+cada seis horas; o script respeita a preferência do painel, prepara o
+instalador verificado e usa `/UPDATE`, preservando o diretório de dados.
+O painel exibe a versão instalada, o canal escolhido, a última verificação e
+permite habilitar ou desabilitar a atualização automática.
+
+### Autenticidade e publicação
+
+O manifesto contém `signingKeyId` e `signature` Ed25519. A chave privada de
+release é operacional e nunca entra no Git; a chave pública correspondente fica
+embutida no cliente. A rotação exige um novo `signingKeyId` e uma versão do
+cliente que conheça a nova chave. Antes da publicação, o responsável deve
+validar também `gh release verify <tag>` e `gh release verify-asset <tag>
+<arquivo>`. Releases imutáveis não permitem substituir assets ou mover a tag e
+geram uma atestação de release verificável pelo GitHub.
 
 ## O que não será distribuído
 

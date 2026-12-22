@@ -420,6 +420,11 @@ export class PanelServer {
       const enabled = booleanValue(body.enabled, false);
       return json(res, 200, { update: await this.options.updater.setAutomaticEnabled(enabled) });
     }
+    if (pathname === "/api/update/channel" && method === "POST") {
+      const body = await readBody(req);
+      if (body.channel !== "stable" && body.channel !== "alpha") return json(res, 400, { error: "canal de atualização inválido" });
+      return json(res, 200, { update: await this.options.updater.setChannel(body.channel) });
+    }
 
     if (pathname === "/api/config/company" && method === "POST") {
       const body = await readBody(req);

@@ -5,6 +5,10 @@ import path from "node:path";
 
 export const UPDATE_REPOSITORY = "ferreiratechnology2025-max/secretaria-comercial";
 export const UPDATE_SCHEMA = 1;
+export const UPDATE_SIGNING_KEY_ID = "ferreira-ed25519-2026-01";
+export const UPDATE_SIGNING_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAD2UdTx6YQGj3d4q08SiFBChTuHqjN0cY1HRYCXasPfY=
+-----END PUBLIC KEY-----`;
 
 export type UpdateChannel = "stable" | "alpha";
 export type UpdateState = "idle" | "checking" | "up_to_date" | "available" | "ready" | "failed";
@@ -22,6 +26,8 @@ export interface ReleaseManifest {
   tag: string;
   channel: UpdateChannel;
   publishedAt: string;
+  signingKeyId: string;
+  signature: string;
   assets: Record<string, ReleaseAssetManifest>;
 }
 
@@ -141,7 +147,35 @@ async function fetchText(url: string): Promise<string> {
   return response.text();
 }
 
-function manifestValue(value: unknown, repository: string, release: GithubRelease): ReleaseManifest {
+function canonicalize(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value as Record<string, unknown>).sort(([left], [right]) => left.localeCompare(right)).map(([key, item]) => `${JSON.stringify(key)}:${canonicalize(item)}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function releaseManifestPayload(manifest: Omit<ReleaseManifest, "signingKeyId" | "signature">): string {
+  return canonicalize(manifest);
+}
+
+function verifyManifestSignature(manifest: Partial<ReleaseManifest>, publicKey: string): void {
+  if (manifest.signingKeyId !== UPDATE_SIGNING_KEY_ID || typeof manifest.signature !== "string" || !/^[A-Za-z0-9_-]+$/.test(manifest.signature)) {
+    throw new Error("release_signature_missing");
+  }
+  const unsigned = { ...manifest };
+  delete unsigned.signingKeyId;
+  delete unsigned.signature;
+  const valid = crypto.verify(
+    null,
+    Buffer.from(canonicalize(unsigned)),
+    crypto.createPublicKey(publicKey),
+    Buffer.from(manifest.signature, "base64url"),
+  );
+  if (!valid) throw new Error("release_signature_invalid");
+}
+
+function manifestValue(value: unknown, repository: string, release: GithubRelease, publicKey = UPDATE_SIGNING_PUBLIC_KEY): ReleaseManifest {
   if (!value || typeof value !== "object") throw new Error("release_manifest_invalid");
   const manifest = value as Partial<ReleaseManifest>;
   if (manifest.schema !== UPDATE_SCHEMA || manifest.repository !== repository) throw new Error("release_manifest_untrusted");
@@ -153,6 +187,7 @@ function manifestValue(value: unknown, repository: string, release: GithubReleas
   }
   if (manifest.channel !== "stable" && manifest.channel !== "alpha") throw new Error("release_channel_invalid");
   if (!manifest.assets || typeof manifest.assets !== "object") throw new Error("release_assets_invalid");
+  verifyManifestSignature(manifest, publicKey);
   const assets: Record<string, ReleaseAssetManifest> = {};
   for (const [key, item] of Object.entries(manifest.assets)) {
     if (!item || typeof item !== "object") throw new Error("release_asset_invalid");
@@ -170,6 +205,8 @@ function manifestValue(value: unknown, repository: string, release: GithubReleas
     tag: manifest.tag,
     channel: manifest.channel,
     publishedAt: manifest.publishedAt,
+    signingKeyId: String(manifest.signingKeyId),
+    signature: String(manifest.signature),
     assets,
   };
 }
@@ -185,24 +222,26 @@ export class UpdateManager {
   private readonly statusPath: string;
   private readonly settingsPath: string;
   private readonly repository: string;
-  private readonly channel: UpdateChannel;
+  private readonly installedChannel: UpdateChannel;
   private readonly currentVersion: string;
   private readonly platform: string;
   private readonly apiBaseUrl: string;
+  private readonly signingPublicKey: string;
   private status: UpdateStatus;
 
-  public constructor(options: { dataDir: string; currentVersion: string; repository?: string; channel?: UpdateChannel; apiBaseUrl?: string }) {
+  public constructor(options: { dataDir: string; currentVersion: string; repository?: string; channel?: UpdateChannel; apiBaseUrl?: string; signingPublicKey?: string }) {
     this.currentVersion = options.currentVersion;
     this.repository = options.repository ?? process.env.SECRETARIA_UPDATE_REPOSITORY ?? UPDATE_REPOSITORY;
-    this.channel = options.channel ?? (process.env.SECRETARIA_UPDATE_CHANNEL as UpdateChannel | undefined) ?? defaultChannel(options.currentVersion);
-    if (this.channel !== "stable" && this.channel !== "alpha") throw new Error("update_channel_invalid");
+    this.installedChannel = options.channel ?? (process.env.SECRETARIA_UPDATE_CHANNEL as UpdateChannel | undefined) ?? defaultChannel(options.currentVersion);
+    if (this.installedChannel !== "stable" && this.installedChannel !== "alpha") throw new Error("update_channel_invalid");
     this.platform = platformKey();
     this.apiBaseUrl = options.apiBaseUrl ?? process.env.SECRETARIA_UPDATE_API ?? "https://api.github.com";
+    this.signingPublicKey = options.signingPublicKey ?? UPDATE_SIGNING_PUBLIC_KEY;
     this.statusPath = path.join(options.dataDir, "update-status.json");
     this.settingsPath = path.join(options.dataDir, "update-settings.json");
     this.status = {
       currentVersion: this.currentVersion,
-      channel: this.channel,
+      channel: this.installedChannel,
       automaticEnabled: process.env.SECRETARIA_AUTO_UPDATE === "true",
       state: "idle",
     };
@@ -211,13 +250,14 @@ export class UpdateManager {
   public async getStatus(): Promise<UpdateStatus> {
     try {
       const stored = JSON.parse(await fs.readFile(this.statusPath, "utf8")) as Partial<UpdateStatus>;
-      this.status = { ...this.status, ...stored, currentVersion: this.currentVersion, channel: this.channel };
+      this.status = { ...this.status, ...stored, currentVersion: this.currentVersion, channel: this.status.channel ?? this.installedChannel };
     } catch {
       // First run has no status file.
     }
     try {
-      const settings = JSON.parse(await fs.readFile(this.settingsPath, "utf8")) as Partial<{ automaticEnabled: boolean }>;
+      const settings = JSON.parse(await fs.readFile(this.settingsPath, "utf8")) as Partial<{ automaticEnabled: boolean; channel: UpdateChannel }>;
       if (typeof settings.automaticEnabled === "boolean") this.status.automaticEnabled = settings.automaticEnabled;
+      if (settings.channel === "stable" || settings.channel === "alpha") this.status.channel = settings.channel;
     } catch {
       // The environment default remains active until the administrator changes it.
     }
@@ -225,8 +265,18 @@ export class UpdateManager {
   }
 
   public async setAutomaticEnabled(enabled: boolean): Promise<UpdateStatus> {
-    await writeJsonAtomic(this.settingsPath, { automaticEnabled: enabled, updatedAt: new Date().toISOString() });
-    this.status = { ...(await this.getStatus()), automaticEnabled: enabled };
+    const current = await this.getStatus();
+    await writeJsonAtomic(this.settingsPath, { automaticEnabled: enabled, channel: current.channel, updatedAt: new Date().toISOString() });
+    this.status = { ...current, automaticEnabled: enabled };
+    await writeJsonAtomic(this.statusPath, this.status);
+    return { ...this.status };
+  }
+
+  public async setChannel(channel: UpdateChannel): Promise<UpdateStatus> {
+    if (channel !== "stable" && channel !== "alpha") throw new Error("update_channel_invalid");
+    const current = await this.getStatus();
+    await writeJsonAtomic(this.settingsPath, { automaticEnabled: current.automaticEnabled, channel, updatedAt: new Date().toISOString() });
+    this.status = { ...current, channel };
     await writeJsonAtomic(this.statusPath, this.status);
     return { ...this.status };
   }
@@ -235,12 +285,13 @@ export class UpdateManager {
     this.status = { ...(await this.getStatus()), state: "checking", lastError: undefined };
     await writeJsonAtomic(this.statusPath, this.status);
     try {
+      const channel = this.status.channel;
       const releasesUrl = `${this.apiBaseUrl}/repos/${this.repository}/releases?per_page=20`;
       const releases = await fetchJson(releasesUrl);
       if (!Array.isArray(releases)) throw new Error("github_releases_invalid");
       const candidate = releases
         .map(asRelease)
-        .filter((release) => release.draft !== true && release.prerelease === (this.channel === "alpha"))
+        .filter((release) => release.draft !== true && release.prerelease === (channel === "alpha"))
         .filter((release) => typeof release.tag_name === "string")
         .sort((left, right) => compareVersions(String(right.tag_name).replace(/^v/, ""), String(left.tag_name).replace(/^v/, "")))
         .find((release) => compareVersions(String(release.tag_name).replace(/^v/, ""), this.currentVersion) > 0);
@@ -251,9 +302,9 @@ export class UpdateManager {
         return { ...this.status };
       }
       const manifestAsset = assetByName(candidate, "manifest.json");
-      const manifest = manifestValue(JSON.parse(await fetchText(String(manifestAsset.browser_download_url))), this.repository, candidate);
+      const manifest = manifestValue(JSON.parse(await fetchText(String(manifestAsset.browser_download_url))), this.repository, candidate, this.signingPublicKey);
       const releaseVersion = manifest.version;
-      if (compareVersions(releaseVersion, this.currentVersion) <= 0 || manifest.channel !== this.channel) {
+      if (compareVersions(releaseVersion, this.currentVersion) <= 0 || manifest.channel !== channel) {
         this.status = { ...(await this.getStatus()), state: "up_to_date", lastCheckedAt, lastError: undefined };
       } else if (!manifest.assets[this.platform]) {
         throw new Error(`release_platform_missing:${this.platform}`);
@@ -283,7 +334,7 @@ export class UpdateManager {
     if (!Array.isArray(releases)) throw new Error("github_releases_invalid");
     const release = releases.map(asRelease).find((item) => String(item.tag_name).replace(/^v/, "") === status.availableVersion);
     if (!release) throw new Error("release_disappeared");
-    const manifest = manifestValue(JSON.parse(await fetchText(String(assetByName(release, "manifest.json").browser_download_url))), this.repository, release);
+    const manifest = manifestValue(JSON.parse(await fetchText(String(assetByName(release, "manifest.json").browser_download_url))), this.repository, release, this.signingPublicKey);
     const asset = manifest.assets[this.platform];
     const packageAsset = assetByName(release, asset.name);
     await fs.mkdir(destinationDir, { recursive: true });

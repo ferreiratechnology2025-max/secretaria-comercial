@@ -1473,7 +1473,10 @@
     const kind = stateName === "failed" ? "danger" : stateName === "available" || stateName === "ready" ? "warn" : stateName === "up_to_date" ? "good" : "neutral";
     setBadge("#update-settings-state", labels[stateName] || stateName, kind);
     const form = $("#update-form");
-    if (form) form.elements.automaticEnabled.checked = update.automaticEnabled === true;
+    if (form) {
+      form.elements.automaticEnabled.checked = update.automaticEnabled === true;
+      form.elements.channel.value = update.channel || "stable";
+    }
     const facts = $("#update-facts");
     if (facts) {
       facts.innerHTML = [
@@ -1491,6 +1494,7 @@
     const form = $("#update-form");
     if (!form) return;
     try {
+      const channelData = await request("/api/update/channel", { method: "POST", body: { channel: form.elements.channel.value } });
       const data = await request("/api/update/automatic", { method: "POST", body: { enabled: form.elements.automaticEnabled.checked } });
       state.config.update = data.update;
       state.summary.update = data.update;

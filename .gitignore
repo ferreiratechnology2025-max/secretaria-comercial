@@ -5,6 +5,8 @@ dist/
 data/
 artifacts/
 *.log
+release-signing-key.pem
+release-signing-public.pem
 homologacao-*.txt
 src-tauri/target/
 src-tauri/gen/
