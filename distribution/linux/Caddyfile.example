@@ -1,0 +1,6 @@
+# Substitua o domínio por um nome apontando para este VPS.
+# O painel continua ouvindo apenas em 127.0.0.1; Caddy termina HTTPS.
+secretaria.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+

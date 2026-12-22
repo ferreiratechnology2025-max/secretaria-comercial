@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+*.pyc
+dist/
+data/
+artifacts/
+*.log
+homologacao-*.txt
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example

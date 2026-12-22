@@ -1,0 +1,21 @@
+[package]
+name = "secretaria-comercial-desktop"
+version = "0.1.0"
+description = "Aplicação desktop da Secretária Comercial Ferreira Technology"
+authors = ["Ferreira Technology"]
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "secretaria_comercial_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.5.3", features = [] }
+
+[dependencies]
+tauri = { version = "2.9.5", features = ["tray-icon", "image-png"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-shell = "2.3.3"
+url = "2.5.7"
+

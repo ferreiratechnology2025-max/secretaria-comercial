@@ -1,0 +1,56 @@
+{
+  "name": "secretaria-comercial",
+  "version": "0.1.0-alpha",
+  "private": true,
+  "description": "Núcleo comercial da Secretária Comercial com Baileys e SQLite",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:backend": "npm run build && node tools/package-backend.mjs",
+    "build:linux-distribution": "npm run build:backend && node tools/package-linux.mjs",
+    "build:tauri": "npm run build:backend && npx tauri build --bundles nsis",
+    "start": "npm run build && node dist/src/index.js",
+    "demo": "npm run build && node dist/src/index.js --demo",
+    "cli": "npm run build && node dist/src/index.js --cli",
+    "test": "npm run build && node dist/tests/core.test.js && node dist/tests/panel.test.js && node dist/tests/sc003a.test.js && node dist/tests/sc004.test.js && node dist/tests/ai.test.js && node dist/tests/sc005.test.js && node dist/tests/sc005a.test.js && node dist/tests/sc007-prospecting.test.js && node dist/tests/updater.test.js",
+    "test:distribution": "npm run build && node tools/test-distribution.mjs",
+    "release:manifest": "node tools/create-release-manifest.mjs",
+    "audit:public": "node tools/audit-public-repository.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "6.7.24",
+    "better-sqlite3": "13.0.3",
+    "fflate": "0.8.3",
+    "pdf-parse": "1.1.1",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@types/better-sqlite3": "7.6.12",
+    "@types/node": "22.10.2",
+    "@types/qrcode": "1.5.5",
+    "@yao-pkg/pkg": "6.26.3",
+    "typescript": "5.7.2"
+  },
+  "pkg": {
+    "scripts": [
+      "dist/**/*.js"
+    ],
+    "assets": [
+      "public/**/*",
+      "tools/faster_whisper_worker.py",
+      "node_modules/better-sqlite3/build/Release/*.node",
+      "node_modules/fflate/**/*",
+      "node_modules/pdf-parse/**/*",
+      "node_modules/sharp/**/*",
+      "node_modules/@img/**/*"
+    ],
+    "targets": [
+      "node24-win-x64",
+      "node24-linux-x64"
+    ]
+  }
+}
