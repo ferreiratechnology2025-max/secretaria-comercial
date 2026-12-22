@@ -2,7 +2,7 @@
 
 ## Estado
 
-SC-008A em implementação para a versão `v0.1.1-alpha`. O código próprio está
+SC-008A em implementação para a versão `v0.1.2-alpha`. O código próprio está
 licenciado sob MIT, com autoria Ferreira Technology. O repositório local foi
 inicializado e a triagem pública deve ser executada por `npm run audit:public`
 antes de cada commit/release.

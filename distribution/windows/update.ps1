@@ -24,7 +24,27 @@ try {
   New-Item -ItemType Directory -Path $DataPath -Force | Out-Null
   [ordered]@{ installer = $installer; installPath = $InstallPath; requestedAt = [DateTime]::UtcNow.ToString("o") } |
     ConvertTo-Json | Set-Content -LiteralPath $marker -Encoding UTF8
-  Start-Process -FilePath $installer -ArgumentList "/S", "/UPDATE" -Wait
+  $backup = Join-Path $DataPath ("update-backup-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $backup | Out-Null
+  $preservedFiles = @("secretaria-backend.exe", "secretaria-comercial-desktop.exe", "update.ps1")
+  foreach ($file in $preservedFiles) {
+    $source = Join-Path $InstallPath $file
+    if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $backup $file) }
+  }
+  try {
+    $process = Start-Process -FilePath $installer -ArgumentList "/S", "/UPDATE" -Wait -PassThru
+    if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $InstallPath "secretaria-backend.exe"))) {
+      throw "O instalador terminou sem uma instalação válida (código $($process.ExitCode))."
+    }
+  } catch {
+    foreach ($file in $preservedFiles) {
+      $source = Join-Path $backup $file
+      if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $InstallPath $file) -Force }
+    }
+    throw
+  } finally {
+    Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+  }
 } finally {
   Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
 }

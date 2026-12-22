@@ -1,6 +1,6 @@
 {
   "name": "secretaria-comercial",
-  "version": "0.1.1-alpha",
+  "version": "0.1.2-alpha",
   "private": true,
   "description": "Núcleo comercial da Secretária Comercial com Baileys e SQLite",
   "main": "dist/src/index.js",

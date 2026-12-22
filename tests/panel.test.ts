@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     canDispatch: () => false,
     dispatchOutbox: async () => undefined,
   });
-  const updater = new UpdateManager({ dataDir: root, currentVersion: "0.1.1-alpha", apiBaseUrl: "http://127.0.0.1:1" });
+  const updater = new UpdateManager({ dataDir: root, currentVersion: "0.1.2-alpha", apiBaseUrl: "http://127.0.0.1:1" });
   const panel = new PanelServer({ core, store, adapter, telegram, aiManager, voice, prospectingQueue, updater, publicDir, host: "127.0.0.1", port: 0 });
 
   try {
@@ -124,7 +124,7 @@ async function main(): Promise<void> {
     assert.equal(config.body.onboarding.completedCount, 0);
     assert.equal(config.body.voice.responseMode, "text_only");
     assert.equal(config.body.voice.stt.provider, "disabled");
-    assert.equal(config.body.update.currentVersion, "0.1.1-alpha");
+    assert.equal(config.body.update.currentVersion, "0.1.2-alpha");
     assert.equal(config.body.update.channel, "alpha");
     assert.equal(config.body.update.automaticEnabled, false);
     const updateChannel = await request(baseUrl, "/api/update/channel", {
